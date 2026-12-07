@@ -11,6 +11,7 @@
 # v 1.2 applied v1.3 Template, code designs, Powershell 7 ready, au2mator 4.0, GRAPH API
 # v 2.0 Migrated to Code Template V 2.0 (au2mator Hook, a2m_ variables, KeyVault/Stored/Other authentication,
 #       multi language mails via Graph API or SMTP, log levels)
+# v 2.1 Bugfixes: polling loop ends with an error when the Team creation failed
 #
 # Init Release: 18.05.2020
 # Last Update: 07.12.2026
@@ -1118,6 +1119,8 @@ try {
                 $URL = "https://graph.microsoft.com/v1.0$($responseHeaders.Location)"
                 $TeamStatus = Invoke-RestMethod -Headers $headers -Uri $URL -Method GET
                 Write-au2matorLog -Type INFO -Text "Creation Status is: $($TeamStatus.Status)"
+                # Fix v2.1: stop polling when the creation failed (endless loop before)
+                if ($TeamStatus.Status -eq "failed") { throw "Team creation failed: $($TeamStatus.error.message)" }
 
             } until ($TeamStatus.Status -eq "succeeded")
             Write-au2matorLog -Type INFO -Text "Team Creation succeeded"
